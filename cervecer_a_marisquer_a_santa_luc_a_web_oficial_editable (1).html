@@ -1,0 +1,1461 @@
+<!DOCTYPE html>
+<html lang="es" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cervecería Marisquería Santa Lucía | Alcalá de Guadaíra</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Playfair Display para títulos tradicionales e Inter para legibilidad -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&display=swap" rel="stylesheet">
+    <!-- Font Awesome para iconos -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        kraft: {
+                            light: '#FAF5EC',
+                            DEFAULT: '#F6EFE2',
+                            dark: '#EFE4D0',
+                            border: '#D8C8AE'
+                        },
+                        navy: {
+                            light: '#234876',
+                            DEFAULT: '#162E4D',
+                            dark: '#0D1D33'
+                        },
+                        gold: {
+                            light: '#D4A838',
+                            DEFAULT: '#B8860B',
+                            dark: '#8E6606'
+                        },
+                        espresso: {
+                            DEFAULT: '#2C1E16',
+                            muted: '#5C473B'
+                        },
+                        chalkboard: {
+                            DEFAULT: '#1E2221',
+                            frame: '#4A3525'
+                        }
+                    },
+                    fontFamily: {
+                        serif: ['"Playfair Display"', 'Georgia', 'serif'],
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                        chalk: ['Caveat', 'cursive']
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Textura sutil de papel artesanal kraft/beige */
+        body {
+            background-color: #F6EFE2;
+            background-image: 
+                radial-gradient(rgba(184, 134, 11, 0.06) 1px, transparent 0),
+                radial-gradient(rgba(22, 46, 77, 0.05) 1px, transparent 0);
+            background-size: 28px 28px;
+            background-position: 0 0, 14px 14px;
+            color: #2C1E16;
+        }
+
+        /* Estilo pizarra de tiza para Sugerencias */
+        .chalkboard-bg {
+            background-color: #1D2120;
+            background-image: 
+                radial-gradient(circle at 20% 30%, rgba(255,255,255,0.06) 0%, transparent 45%),
+                radial-gradient(circle at 80% 70%, rgba(255,255,255,0.05) 0%, transparent 50%);
+            box-shadow: inset 0 0 40px rgba(0,0,0,0.75), 0 15px 30px rgba(13, 29, 51, 0.25);
+        }
+
+        /* Indicadores visuales cuando el Modo Edición está activo */
+        body.edit-mode-active [data-editable] {
+            outline: 2px dashed #B8860B;
+            outline-offset: 3px;
+            border-radius: 4px;
+            background-color: rgba(255, 255, 255, 0.45);
+            transition: all 0.2s ease;
+            cursor: text;
+        }
+
+        body.edit-mode-active .chalkboard-bg [data-editable] {
+            background-color: rgba(255, 255, 255, 0.12);
+        }
+
+        body.edit-mode-active [data-editable]:focus {
+            outline: 2px solid #162E4D;
+            background-color: rgba(255, 255, 255, 0.85);
+            color: #2C1E16 !important;
+        }
+
+        .edit-only {
+            display: none;
+        }
+
+        body.edit-mode-active .edit-only {
+            display: inline-flex;
+        }
+
+        body.edit-mode-active .edit-only-block {
+            display: block;
+        }
+
+        /* Ocultar scrollbar en pestañas móviles manteniendo scroll */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="font-sans antialiased selection:bg-navy selection:text-white">
+
+    <!-- Notificación Toast (sustituye a alert) -->
+    <div id="toast-container" class="fixed top-20 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Barra Superior de Modo Edición (Visible solo al activar edición) -->
+    <div id="edit-toolbar" class="hidden sticky top-0 z-50 bg-navy-dark text-kraft-light border-b-2 border-gold px-4 py-3 shadow-xl">
+        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5">
+                <span class="inline-flex h-3 w-3 rounded-full bg-gold animate-pulse"></span>
+                <span class="font-semibold text-sm sm:text-base">Modo Edición Activo</span>
+                <span class="hidden md:inline text-xs text-kraft-dark/80">— Haz clic sobre cualquier texto, precio o enlace para modificarlo.</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+                <button onclick="openLinksModal()" class="px-3 py-1.5 rounded-lg bg-kraft-dark/20 hover:bg-kraft-dark/30 text-xs sm:text-sm font-medium border border-gold/50 transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-link text-gold-light"></i> Editar Enlaces y Teléfono
+                </button>
+                <button onclick="saveAllChanges(true)" class="px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 shadow">
+                    <i class="fa-solid fa-floppy-disk"></i> Guardar Cambios
+                </button>
+                <button onclick="exportUpdatedHTML()" class="px-3 py-1.5 rounded-lg bg-gold hover:bg-gold-light text-espresso text-xs sm:text-sm font-bold transition flex items-center gap-1.5 shadow">
+                    <i class="fa-solid fa-download"></i> Exportar HTML
+                </button>
+                <button onclick="confirmReset()" class="px-3 py-1.5 rounded-lg bg-navy hover:bg-navy-light text-white text-xs sm:text-sm font-medium border border-white/20 transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-rotate-left"></i> Restaurar
+                </button>
+                <button onclick="toggleEditMode(false)" class="px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs sm:text-sm font-semibold transition">
+                    <i class="fa-solid fa-xmark"></i> Salir
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 1. BARRA DE NAVEGACIÓN FIJA -->
+    <header id="main-navbar" class="sticky top-0 z-40 bg-kraft/95 backdrop-blur-md border-b border-kraft-border shadow-sm transition-all">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-20">
+                <!-- Logotipo SVG Oficial + Nombre -->
+                <a href="#inicio" class="flex items-center gap-3 group">
+                    <!-- Recreación vectorial fiel del logotipo oficial Santa Lucía (fondo transparente) -->
+                    <svg class="w-16 h-16 shrink-0 transition-transform duration-300 group-hover:scale-105" viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Logo Oficial Cervecería Marisquería Santa Lucía">
+                        <defs>
+                            <path id="logoTopArc" d="M 30,96 A 70,70 0 1,1 170,96" />
+                            <path id="logoBottomArc" d="M 16,105 A 84,84 0 0,0 184,105" />
+                        </defs>
+                        <!-- Doble anillo negro exterior e interior con apertura izquierda para las antenas -->
+                        <path d="M 10,82 A 91,91 0 1,1 190,108 A 91,91 0 0,1 9,105" stroke="#111111" stroke-width="2.4" stroke-linecap="round"/>
+                        <path d="M 28,74 A 74,74 0 1,1 172,112 A 74,74 0 0,1 27,108" stroke="#111111" stroke-width="2.2" stroke-linecap="round"/>
+
+                        <!-- Texto superior curvo SANTA LUCÍA -->
+                        <text fill="#111111" font-family="Inter, sans-serif" font-weight="500" font-size="18.5" letter-spacing="4.2">
+                            <textPath href="#logoTopArc" startOffset="50%" text-anchor="middle">SANTA LUCÍA</textPath>
+                        </text>
+
+                        <!-- Texto inferior curvo Cervecería Marisquería -->
+                        <text fill="#111111" font-family="Inter, sans-serif" font-weight="500" font-size="15.8" letter-spacing="0.6">
+                            <textPath href="#logoBottomArc" startOffset="50%" text-anchor="middle">Cervecería Marisquería</textPath>
+                        </text>
+
+                        <!-- Jarra de cerveza (cuerpo cristal, líquido dorado, asa y espuma) -->
+                        <g>
+                            <!-- Asa derecha -->
+                            <path d="M 76,115 H 83 C 85.5,115 87,117 87,120 V 131 C 87,134 85.5,136 83,136 H 76" stroke="#111111" stroke-width="3.2" stroke-linejoin="round" fill="none"/>
+                            <!-- Vaso principal -->
+                            <rect x="44" y="106" width="32" height="39" rx="5" fill="#FFFFFF" fill-opacity="0.7" stroke="#111111" stroke-width="3.2"/>
+                            <!-- Líquido dorado con onda superior -->
+                            <path d="M 46,125 Q 54,121 61,125 T 74,124 V 140 C 74,142 72.5,143.5 70.5,143.5 H 49.5 C 47.5,143.5 46,142 46,140 Z" fill="#E69A28"/>
+                            <!-- Burbujas en la cerveza -->
+                            <circle cx="52" cy="131" r="1.1" fill="#FFF8E7"/>
+                            <circle cx="65" cy="129" r="1.2" fill="#FFF8E7"/>
+                            <circle cx="69" cy="134" r="1" fill="#FFF8E7"/>
+                            <!-- Espuma superior desbordando -->
+                            <path d="M 41,111 C 37,108 37,101 42,99 C 43,93 50,91 55,94 C 59,88 69,89 72,95 C 78,96 80,103 76,107 C 74,109 69,107 65,107 C 60,107 56,110 51,110 C 47,110 45,115 42,115 C 40,115 40,112 41,111 Z" fill="#FFFFFF" stroke="#111111" stroke-width="3" stroke-linejoin="round"/>
+                        </g>
+
+                        <!-- Gamba estilizada en rojo anaranjado (#D64A27) con contornos negros gruesos -->
+                        <g stroke="#111111" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round">
+                            <!-- Rostrum / cabeza -->
+                            <path d="M 44,67 L 64,67 L 57,72 L 64,77 L 53,75 Z" fill="#FFFFFF"/>
+                            <path d="M 49,69 L 60,69 L 55,72 L 59,74 L 53,73 Z" fill="#D64A27" stroke="none"/>
+                            <!-- Segmento 1 (Cefalotórax) -->
+                            <path d="M 65,67 C 85,64 108,65 123,71 L 111,88 C 97,85 81,84 68,85 C 66,79 65,73 65,67 Z" fill="#FFFFFF"/>
+                            <path d="M 68,70 C 85,67 105,68 118,73 L 109,85 C 97,82 83,81 71,82 C 69,78 68,74 68,70 Z" fill="#D64A27" stroke="none"/>
+                            <!-- Segmento 2 -->
+                            <path d="M 127,73 C 143,80 154,93 156,107 L 130,104 C 127,96 121,91 114,89 Z" fill="#FFFFFF"/>
+                            <path d="M 128,77 C 141,83 150,94 152,104 L 133,101 C 130,94 124,89 118,87 Z" fill="#D64A27" stroke="none"/>
+                            <!-- Segmento 3 -->
+                            <path d="M 156,111 C 156,123 149,134 138,140 L 124,122 C 128,118 130,113 130,108 Z" fill="#FFFFFF"/>
+                            <path d="M 152,113 C 152,122 146,131 138,136 L 128,122 C 131,118 133,114 133,110 Z" fill="#D64A27" stroke="none"/>
+                            <!-- Segmento 4 -->
+                            <path d="M 134,143 C 125,148 114,150 105,149 L 109,131 C 114,130 119,128 122,125 Z" fill="#FFFFFF"/>
+                            <path d="M 130,141 C 123,145 115,146 108,146 L 111,134 C 115,133 119,131 121,128 Z" fill="#D64A27" stroke="none"/>
+                            <!-- Segmento 5 (Nudo inferior) -->
+                            <path d="M 101,148 C 96,147 94,141 96,136 C 98,132 103,131 106,132 L 102,148 Z" fill="#FFFFFF"/>
+                            <path d="M 100,145 C 97,144 96,140 98,137 C 99,135 102,134 103,135 L 100,145 Z" fill="#D64A27" stroke="none"/>
+                            <!-- Cola (Telson) apuntando a la jarra -->
+                            <path d="M 93,136 L 77,130 L 80,137 L 77,144 L 93,146 Z" fill="#FFFFFF"/>
+                            <path d="M 90,138 L 80,134 L 82,138 L 80,142 L 90,143 Z" fill="#D64A27" stroke="none"/>
+
+                            <!-- Antena superior larga rodeando por la izquierda hacia el anillo -->
+                            <path d="M 66,77 C 46,85 10,87 10,72" fill="none" stroke="#111111" stroke-width="2.6"/>
+                            <!-- Antena inferior larga cruzando por encima y dentro de la jarra -->
+                            <path d="M 103,86 C 92,99 68,99 58,107 C 52,112 52,124 53,135" fill="none" stroke="#111111" stroke-width="2.6"/>
+                        </g>
+                    </svg>
+                    <div>
+                        <span data-editable="brand-name" class="block font-serif font-extrabold text-lg sm:text-xl text-navy leading-tight">Santa Lucía</span>
+                        <span data-editable="brand-sub" class="block text-xs font-semibold tracking-wider uppercase text-espresso-muted">Cervecería · Marisquería</span>
+                    </div>
+                </a>
+
+                <!-- Enlaces Escritorio -->
+                <nav class="hidden lg:flex items-center gap-6 text-sm font-semibold text-espresso">
+                    <a href="#inicio" class="hover:text-navy transition">Inicio</a>
+                    <a href="#sugerencias" class="hover:text-navy transition">Sugerencias</a>
+                    <a href="#navidad" class="hover:text-navy-light transition flex items-center gap-1.5 text-navy font-bold">
+                        <i class="fa-solid fa-shrimp text-gold"></i> Encargos Navidad
+                    </a>
+                    <a href="#carta" class="hover:text-navy transition">Nuestra Carta</a>
+                    <a href="#ubicacion" class="hover:text-navy transition">Ubicación y Contacto</a>
+                </nav>
+
+                <!-- Botón WhatsApp + Menú Móvil -->
+                <div class="flex items-center gap-2.5">
+                    <a id="nav-whatsapp-btn" href="https://wa.me/34649212074?text=Hola%20Cervecer%C3%ADa%20Santa%20Luc%C3%ADa%2C%20me%20gustar%C3%ADa%20hacer%20una%20consulta%20o%20reserva." target="_blank" rel="noopener" class="inline-flex items-center gap-2 bg-emerald-700 hover:bg-emerald-800 text-white text-xs sm:text-sm font-semibold px-3.5 py-2.5 rounded-xl shadow-sm transition">
+                        <i class="fa-brands fa-whatsapp text-base sm:text-lg"></i>
+                        <span class="hidden sm:inline">WhatsApp</span>
+                        <span data-phone-display class="font-bold">649 21 20 74</span>
+                    </a>
+                    <button id="mobile-menu-btn" aria-label="Abrir menú" class="lg:hidden p-2.5 rounded-xl bg-kraft-dark text-espresso hover:bg-navy hover:text-white transition">
+                        <i class="fa-solid fa-bars text-lg"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Menú Desplegable Móvil -->
+        <div id="mobile-menu" class="hidden lg:hidden bg-kraft-light border-t border-kraft-border px-4 py-4 space-y-2 shadow-lg">
+            <a href="#inicio" class="mobile-nav-link block px-3 py-2.5 rounded-lg font-semibold hover:bg-kraft-dark">Inicio</a>
+            <a href="#sugerencias" class="mobile-nav-link block px-3 py-2.5 rounded-lg font-semibold hover:bg-kraft-dark">Sugerencias de la Casa</a>
+            <a href="#navidad" class="mobile-nav-link block px-3 py-2.5 rounded-lg font-bold text-navy bg-navy/5">🎄 Encargos Marisco Navidad</a>
+            <a href="#carta" class="mobile-nav-link block px-3 py-2.5 rounded-lg font-semibold hover:bg-kraft-dark">Nuestra Carta Completa</a>
+            <a href="#ubicacion" class="mobile-nav-link block px-3 py-2.5 rounded-lg font-semibold hover:bg-kraft-dark">Ubicación, Horarios y Contacto</a>
+        </div>
+    </header>
+
+    <!-- 2. HERO / PORTADA -->
+    <section id="inicio" class="relative overflow-hidden py-12 sm:py-20 border-b border-kraft-border">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="bg-kraft-light/90 border-2 border-navy/20 rounded-3xl p-6 sm:p-12 lg:p-14 shadow-xl relative overflow-hidden">
+                <!-- Detalle esquinas decorativas -->
+                <div class="absolute top-3 left-3 w-8 h-8 border-t-2 border-l-2 border-gold rounded-tl-lg pointer-events-none"></div>
+                <div class="absolute top-3 right-3 w-8 h-8 border-t-2 border-r-2 border-gold rounded-tr-lg pointer-events-none"></div>
+                <div class="absolute bottom-3 left-3 w-8 h-8 border-b-2 border-l-2 border-gold rounded-bl-lg pointer-events-none"></div>
+                <div class="absolute bottom-3 right-3 w-8 h-8 border-b-2 border-r-2 border-gold rounded-br-lg pointer-events-none"></div>
+
+                <div class="grid lg:grid-cols-12 gap-8 items-center">
+                    <div class="lg:col-span-7 space-y-6 text-center lg:text-left">
+                        <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-navy/10 border border-navy/25 text-navy text-xs sm:text-sm font-bold tracking-wide uppercase">
+                            <i class="fa-solid fa-award text-gold"></i>
+                            <span data-editable="hero-badge">Tradición en Alcalá de Guadaíra</span>
+                        </div>
+
+                        <h1 data-editable="hero-title" class="font-serif text-3xl sm:text-5xl lg:text-6xl font-extrabold text-espresso leading-tight">
+                            Cervecería Marisquería <span class="text-navy">Santa Lucía</span>
+                        </h1>
+
+                        <p data-editable="hero-subtitle" class="text-base sm:text-lg text-espresso-muted max-w-2xl mx-auto lg:mx-0 leading-relaxed">
+                            Marisco cocido, pescaíto frito crujiente, guisos caseros y cerveza bien fría. Tu punto de encuentro en la Avenida Santa Lucía para tapear o encargar para llevar.
+                        </p>
+
+                        <!-- Botones principales -->
+                        <div class="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3.5 pt-2">
+                            <a href="#carta" class="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-7 py-3.5 rounded-2xl bg-navy hover:bg-navy-dark text-white font-bold text-base shadow-md transition transform hover:-translate-y-0.5">
+                                <i class="fa-solid fa-utensils"></i> Ver Nuestra Carta
+                            </a>
+                            <a id="hero-whatsapp-btn" href="https://wa.me/34649212074?text=Hola%20Cervecer%C3%ADa%20Santa%20Luc%C3%ADa%2C%20quiero%20reservar%20mesa%20o%20hacer%20un%20pedido." target="_blank" rel="noopener" class="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-7 py-3.5 rounded-2xl bg-gold hover:bg-gold-dark text-white font-bold text-base shadow-md transition transform hover:-translate-y-0.5">
+                                <i class="fa-brands fa-whatsapp text-xl"></i>
+                                <span>Reservar / Pedir · <span data-phone-display>649 21 20 74</span></span>
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- Tarjetas rápidas de Horario, Dirección y Navidad -->
+                    <div class="lg:col-span-5 space-y-4">
+                        <div class="bg-kraft rounded-2xl p-5 border border-kraft-border shadow-sm flex items-start gap-4">
+                            <div class="w-12 h-12 rounded-xl bg-navy text-white flex items-center justify-center shrink-0 text-xl">
+                                <i class="fa-solid fa-location-dot"></i>
+                            </div>
+                            <div>
+                                <h2 class="font-serif font-bold text-lg text-espresso">Dónde Estamos</h2>
+                                <p data-editable="quick-address" class="text-sm text-espresso-muted mt-0.5">Avenida Santa Lucía 58, 41500 Alcalá de Guadaíra, Sevilla</p>
+                                <a id="quick-maps-link" href="https://www.google.com/maps/search/?api=1&query=Avenida+Santa+Lucia+58+Alcala+de+Guadaira+Sevilla" target="_blank" rel="noopener" class="inline-flex items-center gap-1 text-xs font-bold text-navy hover:underline mt-2">
+                                    Abrir en Google Maps <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                                </a>
+                            </div>
+                        </div>
+
+                        <div class="bg-kraft rounded-2xl p-5 border border-kraft-border shadow-sm flex items-start gap-4">
+                            <div class="w-12 h-12 rounded-xl bg-gold text-white flex items-center justify-center shrink-0 text-xl">
+                                <i class="fa-regular fa-clock"></i>
+                            </div>
+                            <div>
+                                <h2 class="font-serif font-bold text-lg text-espresso">Horario Habitual</h2>
+                                <p data-editable="quick-hours-1" class="text-sm font-medium text-espresso mt-0.5">Martes a Domingo: 12:00 – 16:00 y 20:00 – 00:00</p>
+                                <p data-editable="quick-hours-2" class="text-xs font-semibold text-navy mt-1">Lunes cerrado por descanso</p>
+                            </div>
+                        </div>
+
+                        <a href="#navidad" class="block bg-gradient-to-r from-navy to-navy-dark text-kraft-light rounded-2xl p-5 shadow-md hover:shadow-lg transition group">
+                            <div class="flex items-center justify-between gap-3">
+                                <div>
+                                    <span class="text-xs font-bold uppercase tracking-wider text-gold-light">Especial Fiestas</span>
+                                    <h3 data-editable="quick-xmas-title" class="font-serif font-bold text-lg">Encargos de Marisco para Navidad</h3>
+                                    <p data-editable="quick-xmas-sub" class="text-xs text-kraft-dark mt-0.5">Consulta precios por kg, mariscadas y fechas límite →</p>
+                                </div>
+                                <div class="w-10 h-10 rounded-full bg-white/15 flex items-center justify-center group-hover:translate-x-1 transition">
+                                    <i class="fa-solid fa-chevron-right text-gold-light"></i>
+                                </div>
+                            </div>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 3. SUGERENCIAS DE LA CASA (ESTILO PIZARRA DE BAR) -->
+    <section id="sugerencias" class="py-14 sm:py-20">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center mb-8">
+                <span class="text-xs font-bold uppercase tracking-widest text-navy">Fuera de carta · Cocina del día</span>
+                <h2 data-editable="sug-section-title" class="font-serif text-3xl sm:text-4xl font-extrabold text-espresso mt-1">Sugerencias de la Casa</h2>
+            </div>
+
+            <!-- Marco de Madera de la Pizarra -->
+            <div class="rounded-3xl p-3 sm:p-5 bg-gradient-to-br from-[#5C4028] via-[#4A321F] to-[#362314] shadow-2xl border-2 border-[#2C1E16]">
+                <div class="chalkboard-bg rounded-2xl p-6 sm:p-10 text-kraft-light relative">
+                    <div class="text-center border-b border-white/15 pb-5 mb-7">
+                        <p data-editable="chalk-header" class="font-chalk text-4xl sm:text-5xl font-bold text-kraft tracking-wide">
+                            ¡Sugerencias del Día!
+                        </p>
+                        <p data-editable="chalk-subheader" class="text-xs sm:text-sm text-kraft-dark/80 mt-1">
+                            Elaboración casera diaria · Consulta disponibilidad en barra
+                        </p>
+                    </div>
+
+                    <!-- Lista Editable de Sugerencias -->
+                    <ul id="sugerencias-list" class="space-y-4 max-w-2xl mx-auto">
+                        <!-- Se renderiza dinámicamente desde JS -->
+                    </ul>
+
+                    <!-- Botón Añadir Sugerencia (Solo Modo Edición) -->
+                    <div class="text-center mt-6">
+                        <button onclick="addSugerencia()" class="edit-only items-center gap-2 px-4 py-2 rounded-xl bg-gold text-espresso font-bold text-sm hover:bg-gold-light transition shadow">
+                            <i class="fa-solid fa-plus"></i> Añadir nueva sugerencia a la pizarra
+                        </button>
+                    </div>
+
+                    <div class="mt-8 pt-5 border-t border-white/15 flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left">
+                        <p class="font-chalk text-2xl sm:text-3xl text-gold-light">¡Buen provecho y cerveza bien fría!</p>
+                        <a id="chalk-whatsapp-btn" href="https://wa.me/34649212074?text=Hola%20Santa%20Luc%C3%ADa%2C%20me%20gustar%C3%ADa%20reservar%20para%20probar%20las%20sugerencias." target="_blank" rel="noopener" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/25 text-sm font-semibold text-kraft transition">
+                            <i class="fa-solid fa-phone text-gold-light"></i>
+                            <span>Reservas: <strong data-phone-display>649 21 20 74</strong></span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 4. ENCARGOS DE MARISCO PARA NAVIDAD -->
+    <section id="navidad" class="py-14 sm:py-20 bg-kraft-dark/60 border-y border-kraft-border">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="bg-kraft-light rounded-3xl border-2 border-navy/30 shadow-xl overflow-hidden">
+                <!-- Cabecera Banner Navidad -->
+                <div class="bg-navy text-kraft-light px-6 py-8 sm:px-10 text-center relative">
+                    <span class="inline-block px-3.5 py-1 rounded-full bg-gold/25 border border-gold text-gold-light text-xs font-bold uppercase tracking-widest mb-2">
+                        Campaña Especial Navidad
+                    </span>
+                    <h2 data-editable="xmas-title" class="font-serif text-3xl sm:text-4xl lg:text-5xl font-extrabold">
+                        Encargos de Mariscos para Navidad
+                    </h2>
+                    <p data-editable="xmas-subtitle" class="text-sm sm:text-base text-kraft-dark max-w-2xl mx-auto mt-2">
+                        Recién cocido en su punto y listo para llevar a tu mesa. ¡Reserva con antelación y asegura tu bandeja!
+                    </p>
+                </div>
+
+                <div class="p-6 sm:p-10">
+                    <!-- Tabla de Precios de Navidad Editable -->
+                    <div class="overflow-x-auto rounded-2xl border border-kraft-border bg-kraft/60 shadow-inner">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-navy/10 text-navy border-b-2 border-navy/25 font-serif text-base sm:text-lg">
+                                    <th class="py-3.5 px-4 sm:px-6 font-bold">Producto / Bandeja</th>
+                                    <th class="py-3.5 px-4 sm:px-6 font-bold text-center">Medio Kg</th>
+                                    <th class="py-3.5 px-4 sm:px-6 font-bold text-center">1 Kg / Unidad</th>
+                                    <th class="edit-only py-3.5 px-3 text-center">Acción</th>
+                                </tr>
+                            </thead>
+                            <tbody id="xmas-table-body" class="divide-y divide-kraft-border text-sm sm:text-base">
+                                <!-- Se renderiza dinámicamente -->
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="mt-4 text-right">
+                        <button onclick="addXmasItem()" class="edit-only items-center gap-2 px-4 py-2 rounded-xl bg-navy text-white font-semibold text-sm hover:bg-navy-dark transition">
+                            <i class="fa-solid fa-plus"></i> Añadir producto navideño
+                        </button>
+                    </div>
+
+                    <!-- Bloques Logísticos: Fechas Límite y Recogida -->
+                    <div class="grid md:grid-cols-2 gap-5 mt-8">
+                        <div class="bg-kraft rounded-2xl p-5 sm:p-6 border-l-4 border-navy shadow-sm">
+                            <div class="flex items-center gap-3 mb-3">
+                                <div class="w-10 h-10 rounded-xl bg-navy/15 text-navy flex items-center justify-center text-lg">
+                                    <i class="fa-regular fa-calendar-check"></i>
+                                </div>
+                                <h3 class="font-serif font-bold text-xl text-espresso">Fechas Límite de Encargo</h3>
+                            </div>
+                            <ul class="space-y-2 text-sm sm:text-base text-espresso">
+                                <li class="flex items-center gap-2">
+                                    <i class="fa-solid fa-circle-check text-navy text-xs"></i>
+                                    <span data-editable="xmas-deadline-1">Para <strong>Nochebuena</strong>: Hasta el <strong>22 de diciembre</strong></span>
+                                </li>
+                                <li class="flex items-center gap-2">
+                                    <i class="fa-solid fa-circle-check text-navy text-xs"></i>
+                                    <span data-editable="xmas-deadline-2">Para <strong>Nochevieja</strong>: Hasta el <strong>29 de diciembre</strong></span>
+                                </li>
+                            </ul>
+                        </div>
+
+                        <div class="bg-kraft rounded-2xl p-5 sm:p-6 border-l-4 border-gold shadow-sm">
+                            <div class="flex items-center gap-3 mb-3">
+                                <div class="w-10 h-10 rounded-xl bg-gold/15 text-gold-dark flex items-center justify-center text-lg">
+                                    <i class="fa-solid fa-bag-shopping"></i>
+                                </div>
+                                <h3 class="font-serif font-bold text-xl text-espresso">Recogida en Barra</h3>
+                            </div>
+                            <p data-editable="xmas-pickup-days" class="text-sm sm:text-base font-bold text-espresso">
+                                Días 24 y 31 de diciembre
+                            </p>
+                            <p data-editable="xmas-pickup-hours" class="text-base sm:text-lg font-extrabold text-navy mt-1">
+                                De 12:00 h a 14:30 h
+                            </p>
+                            <p data-editable="xmas-pickup-note" class="text-xs text-espresso-muted mt-1">
+                                En Avenida Santa Lucía 58, Alcalá de Guadaíra.
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- CTA Encargo Navidad WhatsApp -->
+                    <div class="mt-8 bg-navy-dark text-kraft-light rounded-2xl p-6 sm:p-8 flex flex-col md:flex-row items-center justify-between gap-6 border border-gold/30">
+                        <div class="text-center md:text-left">
+                            <p class="text-xs uppercase tracking-widest text-gold-light font-bold">Haz tu pedido fácilmente</p>
+                            <h3 data-editable="xmas-cta-title" class="font-serif text-2xl sm:text-3xl font-bold mt-1">¿Reservamos tu mariscada?</h3>
+                            <p data-editable="xmas-cta-desc" class="text-sm text-kraft-dark mt-1">Escríbenos por WhatsApp o llámanos directamente indicando lo que deseas.</p>
+                        </div>
+                        <a id="xmas-whatsapp-btn" href="https://wa.me/34649212074?text=Hola%20Cervecer%C3%ADa%20Santa%20Luc%C3%ADa%2C%20quiero%20hacer%20un%20encargo%20de%20marisco%20para%20Navidad%3A%0A-%20Producto%3A%20%0A-%20Cantidad%3A%20%0A-%20D%C3%ADa%20de%20recogida%20(24%20o%2031%20dic)%3A%20" target="_blank" rel="noopener" class="w-full md:w-auto shrink-0 inline-flex items-center justify-center gap-3 px-7 py-4 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-base sm:text-lg shadow-lg transition transform hover:-translate-y-0.5">
+                            <i class="fa-brands fa-whatsapp text-2xl"></i>
+                            <span>Encargar por WhatsApp · <span data-phone-display>649 21 20 74</span></span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 5. NUESTRA CARTA INTERACTIVA -->
+    <section id="carta" class="py-14 sm:py-20">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center max-w-3xl mx-auto mb-10">
+                <span class="text-xs font-bold uppercase tracking-widest text-navy">Sabores de nuestra tierra</span>
+                <h2 data-editable="menu-title" class="font-serif text-3xl sm:text-5xl font-extrabold text-espresso mt-1">Nuestra Carta</h2>
+                <p data-editable="menu-subtitle" class="text-sm sm:text-base text-espresso-muted mt-2">
+                    Consulta todas nuestras tapas, raciones, marisco cocido, fritos y bebidas. Filtra por categoría o busca tu plato favorito.
+                </p>
+            </div>
+
+            <!-- Controles de Búsqueda y Pestañas de Categoría -->
+            <div class="bg-kraft-light rounded-2xl p-4 sm:p-6 border border-kraft-border shadow-sm mb-8 space-y-4">
+                <!-- Buscador -->
+                <div class="relative max-w-md mx-auto">
+                    <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-espresso-muted"></i>
+                    <input type="text" id="menu-search" placeholder="Buscar plato (ej. gambas, croquetas, salmorejo...)" class="w-full pl-11 pr-10 py-3 rounded-xl bg-kraft border border-kraft-border text-espresso placeholder-espresso-muted/70 focus:outline-none focus:border-navy focus:ring-2 focus:ring-navy/20 text-sm sm:text-base">
+                    <button id="clear-search-btn" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-espresso-muted hover:text-navy p-1" aria-label="Limpiar búsqueda">
+                        <i class="fa-solid fa-circle-xmark"></i>
+                    </button>
+                </div>
+
+                <!-- Pestañas de Categorías -->
+                <div id="category-tabs" class="flex items-center justify-start sm:justify-center gap-2 overflow-x-auto no-scrollbar pb-1">
+                    <!-- Botones generados dinámicamente -->
+                </div>
+            </div>
+
+            <!-- Contenedor de Categorías y Platos -->
+            <div id="menu-grid" class="grid md:grid-cols-2 gap-6 sm:gap-8">
+                <!-- Se renderiza dinámicamente desde JS -->
+            </div>
+
+            <!-- Mensaje cuando no hay resultados de búsqueda -->
+            <div id="menu-empty-state" class="hidden text-center py-12 bg-kraft-light rounded-2xl border border-kraft-border">
+                <i class="fa-solid fa-plate-wheat text-4xl text-gold mb-3"></i>
+                <p class="font-serif text-xl font-bold text-espresso">No encontramos platos con ese nombre</p>
+                <p class="text-sm text-espresso-muted mt-1">Prueba con otra palabra o pulsa en "Todas" para ver la carta completa.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- 6. DÓNDE ESTAMOS, HORARIOS Y REDES SOCIALES -->
+    <section id="ubicacion" class="py-14 sm:py-20 bg-kraft-dark/60 border-t border-kraft-border">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center max-w-2xl mx-auto mb-12">
+                <span class="text-xs font-bold uppercase tracking-widest text-navy">Ven a vernos o haz tu reserva</span>
+                <h2 data-editable="contact-title" class="font-serif text-3xl sm:text-4xl font-extrabold text-espresso mt-1">Ubicación y Contacto</h2>
+            </div>
+
+            <div class="grid lg:grid-cols-12 gap-8 items-stretch">
+                <!-- Columna Información -->
+                <div class="lg:col-span-5 bg-kraft-light rounded-3xl p-6 sm:p-8 border border-kraft-border shadow-md flex flex-col justify-between space-y-6">
+                    <div class="space-y-6">
+                        <!-- Dirección -->
+                        <div class="flex items-start gap-4">
+                            <div class="w-11 h-11 rounded-xl bg-navy text-white flex items-center justify-center shrink-0">
+                                <i class="fa-solid fa-map-pin text-lg"></i>
+                            </div>
+                            <div>
+                                <h3 class="font-serif font-bold text-lg text-espresso">Dirección</h3>
+                                <p data-editable="footer-address" class="text-sm text-espresso-muted mt-1">Avenida Santa Lucía 58, 41500 Alcalá de Guadaíra, Sevilla</p>
+                            </div>
+                        </div>
+
+                        <!-- Horario -->
+                        <div class="flex items-start gap-4">
+                            <div class="w-11 h-11 rounded-xl bg-gold text-white flex items-center justify-center shrink-0">
+                                <i class="fa-regular fa-clock text-lg"></i>
+                            </div>
+                            <div>
+                                <h3 class="font-serif font-bold text-lg text-espresso">Horario de Apertura</h3>
+                                <p data-editable="footer-hours-open" class="text-sm text-espresso mt-1 font-medium">Martes a Domingo: 12:00 a 16:00 y 20:00 a 00:00</p>
+                                <p data-editable="footer-hours-closed" class="text-sm text-navy font-semibold mt-0.5">Lunes: Cerrado</p>
+                            </div>
+                        </div>
+
+                        <!-- Teléfono y WhatsApp -->
+                        <div class="flex items-start gap-4">
+                            <div class="w-11 h-11 rounded-xl bg-emerald-700 text-white flex items-center justify-center shrink-0">
+                                <i class="fa-solid fa-phone-volume text-lg"></i>
+                            </div>
+                            <div>
+                                <h3 class="font-serif font-bold text-lg text-espresso">Teléfono y Reservas</h3>
+                                <a id="contact-phone-link" href="tel:+34649212074" class="inline-block text-xl font-extrabold text-navy hover:underline mt-1">
+                                    <span data-phone-display>649 21 20 74</span>
+                                </a>
+                                <p class="text-xs text-espresso-muted mt-0.5">Atendemos llamadas y mensajes de WhatsApp</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Enlaces a Redes Sociales -->
+                    <div class="pt-6 border-t border-kraft-border">
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="text-xs font-bold uppercase tracking-wider text-espresso-muted">Síguenos y Contáctanos</span>
+                            <button onclick="openLinksModal()" class="edit-only text-xs font-bold text-navy underline">
+                                Configurar enlaces
+                            </button>
+                        </div>
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                            <a id="social-whatsapp" href="https://wa.me/34649212074" target="_blank" rel="noopener" class="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold transition">
+                                <i class="fa-brands fa-whatsapp text-base"></i> WhatsApp
+                            </a>
+                            <a id="social-instagram" href="https://www.instagram.com/" target="_blank" rel="noopener" class="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-gradient-to-tr from-amber-600 via-pink-600 to-purple-700 hover:opacity-90 text-white text-xs font-bold transition">
+                                <i class="fa-brands fa-instagram text-base"></i> Instagram
+                            </a>
+                            <a id="social-facebook" href="https://www.facebook.com/" target="_blank" rel="noopener" class="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold transition">
+                                <i class="fa-brands fa-facebook-f text-base"></i> Facebook
+                            </a>
+                            <a id="social-maps" href="https://www.google.com/maps/search/?api=1&query=Avenida+Santa+Lucia+58+Alcala+de+Guadaira+Sevilla" target="_blank" rel="noopener" class="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-navy hover:bg-navy-dark text-white text-xs font-bold transition">
+                                <i class="fa-solid fa-location-dot text-base"></i> Maps
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Columna Mapa Interactivo -->
+                <div class="lg:col-span-7 rounded-3xl overflow-hidden border-2 border-kraft-border shadow-md min-h-[340px] bg-kraft-light relative">
+                    <iframe 
+                        id="google-map-iframe"
+                        title="Ubicación Cervecería Marisquería Santa Lucía"
+                        src="https://maps.google.com/maps?q=Avenida%20Santa%20Lucia%2058,%20Alcala%20de%20Guadaira,%20Sevilla&t=&z=16&ie=UTF8&iwloc=&output=embed"
+                        class="w-full h-full min-h-[360px] border-0"
+                        loading="lazy"
+                        referrerpolicy="no-referrer-when-downgrade">
+                    </iframe>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 7. PIE DE PÁGINA CON LOGOTIPO -->
+    <footer class="bg-navy-dark text-kraft-light py-10 border-t-4 border-gold">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-center justify-between gap-6">
+            <div class="flex flex-col sm:flex-row items-center gap-4 text-center sm:text-left">
+                <!-- Logotipo Oficial sobre medallón crema suave -->
+                <div class="w-16 h-16 rounded-full bg-kraft p-1 shadow-md shrink-0 flex items-center justify-center">
+                    <svg class="w-full h-full" viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Logo Oficial Cervecería Marisquería Santa Lucía">
+                        <defs>
+                            <path id="footerTopArc" d="M 30,96 A 70,70 0 1,1 170,96" />
+                            <path id="footerBottomArc" d="M 16,105 A 84,84 0 0,0 184,105" />
+                        </defs>
+                        <path d="M 10,82 A 91,91 0 1,1 190,108 A 91,91 0 0,1 9,105" stroke="#111111" stroke-width="2.4" stroke-linecap="round"/>
+                        <path d="M 28,74 A 74,74 0 1,1 172,112 A 74,74 0 0,1 27,108" stroke="#111111" stroke-width="2.2" stroke-linecap="round"/>
+                        <text fill="#111111" font-family="Inter, sans-serif" font-weight="500" font-size="18.5" letter-spacing="4.2">
+                            <textPath href="#footerTopArc" startOffset="50%" text-anchor="middle">SANTA LUCÍA</textPath>
+                        </text>
+                        <text fill="#111111" font-family="Inter, sans-serif" font-weight="500" font-size="15.8" letter-spacing="0.6">
+                            <textPath href="#footerBottomArc" startOffset="50%" text-anchor="middle">Cervecería Marisquería</textPath>
+                        </text>
+                        <g>
+                            <path d="M 76,115 H 83 C 85.5,115 87,117 87,120 V 131 C 87,134 85.5,136 83,136 H 76" stroke="#111111" stroke-width="3.2" stroke-linejoin="round" fill="none"/>
+                            <rect x="44" y="106" width="32" height="39" rx="5" fill="#FFFFFF" fill-opacity="0.7" stroke="#111111" stroke-width="3.2"/>
+                            <path d="M 46,125 Q 54,121 61,125 T 74,124 V 140 C 74,142 72.5,143.5 70.5,143.5 H 49.5 C 47.5,143.5 46,142 46,140 Z" fill="#E69A28"/>
+                            <path d="M 41,111 C 37,108 37,101 42,99 C 43,93 50,91 55,94 C 59,88 69,89 72,95 C 78,96 80,103 76,107 C 74,109 69,107 65,107 C 60,107 56,110 51,110 C 47,110 45,115 42,115 C 40,115 40,112 41,111 Z" fill="#FFFFFF" stroke="#111111" stroke-width="3" stroke-linejoin="round"/>
+                        </g>
+                        <g stroke="#111111" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round">
+                            <path d="M 44,67 L 64,67 L 57,72 L 64,77 L 53,75 Z" fill="#FFFFFF"/>
+                            <path d="M 49,69 L 60,69 L 55,72 L 59,74 L 53,73 Z" fill="#D64A27" stroke="none"/>
+                            <path d="M 65,67 C 85,64 108,65 123,71 L 111,88 C 97,85 81,84 68,85 C 66,79 65,73 65,67 Z" fill="#FFFFFF"/>
+                            <path d="M 68,70 C 85,67 105,68 118,73 L 109,85 C 97,82 83,81 71,82 C 69,78 68,74 68,70 Z" fill="#D64A27" stroke="none"/>
+                            <path d="M 127,73 C 143,80 154,93 156,107 L 130,104 C 127,96 121,91 114,89 Z" fill="#FFFFFF"/>
+                            <path d="M 128,77 C 141,83 150,94 152,104 L 133,101 C 130,94 124,89 118,87 Z" fill="#D64A27" stroke="none"/>
+                            <path d="M 156,111 C 156,123 149,134 138,140 L 124,122 C 128,118 130,113 130,108 Z" fill="#FFFFFF"/>
+                            <path d="M 152,113 C 152,122 146,131 138,136 L 128,122 C 131,118 133,114 133,110 Z" fill="#D64A27" stroke="none"/>
+                            <path d="M 134,143 C 125,148 114,150 105,149 L 109,131 C 114,130 119,128 122,125 Z" fill="#FFFFFF"/>
+                            <path d="M 130,141 C 123,145 115,146 108,146 L 111,134 C 115,133 119,131 121,128 Z" fill="#D64A27" stroke="none"/>
+                            <path d="M 101,148 C 96,147 94,141 96,136 C 98,132 103,131 106,132 L 102,148 Z" fill="#FFFFFF"/>
+                            <path d="M 100,145 C 97,144 96,140 98,137 C 99,135 102,134 103,135 L 100,145 Z" fill="#D64A27" stroke="none"/>
+                            <path d="M 93,136 L 77,130 L 80,137 L 77,144 L 93,146 Z" fill="#FFFFFF"/>
+                            <path d="M 90,138 L 80,134 L 82,138 L 80,142 L 90,143 Z" fill="#D64A27" stroke="none"/>
+                            <path d="M 66,77 C 46,85 10,87 10,72" fill="none" stroke="#111111" stroke-width="2.6"/>
+                            <path d="M 103,86 C 92,99 68,99 58,107 C 52,112 52,124 53,135" fill="none" stroke="#111111" stroke-width="2.6"/>
+                        </g>
+                    </svg>
+                </div>
+                <div>
+                    <p class="font-serif font-bold text-xl text-gold-light">Cervecería Marisquería Santa Lucía</p>
+                    <p data-editable="footer-copy" class="text-xs text-kraft-dark/80 mt-1">
+                        Avenida Santa Lucía 58, Alcalá de Guadaíra (Sevilla) · Tel. 649 21 20 74
+                    </p>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-center gap-4 text-xs">
+                <a href="#inicio" class="hover:text-gold-light transition">Inicio</a>
+                <a href="#carta" class="hover:text-gold-light transition">Carta</a>
+                <a href="#navidad" class="hover:text-gold-light transition">Encargos Navidad</a>
+                <a href="#ubicacion" class="hover:text-gold-light transition">Contacto</a>
+                <button onclick="toggleEditMode(true)" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-gold hover:text-espresso text-kraft-light font-semibold border border-white/20 transition">
+                    <i class="fa-solid fa-pen-to-square"></i> Modo Edición
+                </button>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Botón Flotante Discreto para Activar Modo Edición -->
+    <button id="floating-edit-btn" onclick="toggleEditMode(true)" title="Editar textos, platos y precios de la web" class="fixed bottom-4 left-4 z-40 inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-navy-dark/95 hover:bg-navy text-kraft-light text-xs font-semibold shadow-lg border border-gold/50 backdrop-blur-sm transition">
+        <i class="fa-solid fa-pen-to-square text-gold-light"></i>
+        <span>Editar Web</span>
+    </button>
+
+    <!-- Modal para Editar Enlaces, Teléfono y Redes Sociales -->
+    <div id="links-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-kraft-light border-2 border-navy rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl space-y-5">
+            <div class="flex items-center justify-between border-b border-kraft-border pb-3">
+                <h3 class="font-serif text-2xl font-bold text-espresso">Configurar Teléfono y Enlaces</h3>
+                <button onclick="closeLinksModal()" class="p-2 rounded-lg hover:bg-kraft-dark text-espresso">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <div class="space-y-4 text-sm">
+                <div>
+                    <label class="block font-bold text-espresso mb-1">Teléfono / WhatsApp del Bar</label>
+                    <input type="text" id="input-phone" class="w-full px-3.5 py-2.5 rounded-xl bg-kraft border border-kraft-border focus:outline-none focus:border-navy" placeholder="649 21 20 74">
+                </div>
+                <div>
+                    <label class="block font-bold text-espresso mb-1">Enlace de Instagram</label>
+                    <input type="url" id="input-instagram" class="w-full px-3.5 py-2.5 rounded-xl bg-kraft border border-kraft-border focus:outline-none focus:border-navy" placeholder="https://www.instagram.com/tu_bar">
+                </div>
+                <div>
+                    <label class="block font-bold text-espresso mb-1">Enlace de Facebook</label>
+                    <input type="url" id="input-facebook" class="w-full px-3.5 py-2.5 rounded-xl bg-kraft border border-kraft-border focus:outline-none focus:border-navy" placeholder="https://www.facebook.com/tu_bar">
+                </div>
+                <div>
+                    <label class="block font-bold text-espresso mb-1">Enlace de Google Maps</label>
+                    <input type="url" id="input-maps" class="w-full px-3.5 py-2.5 rounded-xl bg-kraft border border-kraft-border focus:outline-none focus:border-navy" placeholder="https://maps.google.com/...">
+                </div>
+            </div>
+
+            <div class="flex justify-end gap-2.5 pt-3 border-t border-kraft-border">
+                <button onclick="closeLinksModal()" class="px-4 py-2.5 rounded-xl bg-kraft-dark hover:bg-kraft-border text-espresso font-semibold text-sm">Cancelar</button>
+                <button onclick="saveLinksSettings()" class="px-5 py-2.5 rounded-xl bg-navy hover:bg-navy-dark text-white font-bold text-sm shadow">Aplicar Enlaces</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Confirmación para Restaurar Datos Originales (sin confirm()) -->
+    <div id="reset-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-kraft-light border-2 border-navy rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4 text-center">
+            <div class="w-12 h-12 rounded-full bg-navy/15 text-navy flex items-center justify-center mx-auto text-xl">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+            </div>
+            <h3 class="font-serif text-xl font-bold text-espresso">¿Restaurar contenido original?</h3>
+            <p class="text-sm text-espresso-muted">Se borrarán las modificaciones guardadas en este navegador y volverán todos los platos, precios y textos iniciales.</p>
+            <div class="flex justify-center gap-3 pt-2">
+                <button onclick="closeResetModal()" class="px-4 py-2.5 rounded-xl bg-kraft-dark hover:bg-kraft-border text-espresso font-semibold text-sm">Cancelar</button>
+                <button onclick="executeReset()" class="px-5 py-2.5 rounded-xl bg-navy hover:bg-navy-dark text-white font-bold text-sm shadow">Sí, restaurar</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =========================================================================
+        // ESTADO INICIAL DE LA WEB (CON TODOS TUS DATOS ACTUALIZADOS)
+        // =========================================================================
+        const STORAGE_KEY = 'santa_lucia_web_state_navy_v1';
+
+        const DEFAULT_DATA = {
+            "settings": {
+                "phone": "649 21 20 74",
+                "instagram": "https://www.instagram.com/",
+                "facebook": "https://www.facebook.com/",
+                "maps": "https://www.google.com/maps/search/?api=1&query=Avenida+Santa+Lucia+58+Alcala+de+Guadaira+Sevilla"
+            },
+            "sugerencias": [
+                { "id": "sug-1", "text": "Pinchos de langostinos crujientes", "tag": "Especial" },
+                { "id": "sug-2", "text": "Potaje de garbanzos con espinacas", "tag": "Cuchara" },
+                { "id": "sug-3", "text": "Buñuelos de marisco", "tag": "Casero" },
+                { "id": "sug-5", "text": "Arroces fin de semana", "tag": "FINES DE SEMANA" },
+                { "id": "sug-1796509399846", "text": "Caña de lomo, Queso y Jamón", "tag": "IBERICOS" }
+            ],
+            "xmasItems": [
+                { "id": "xm-1", "name": "Gambas", "halfPrice": "18 €", "fullPrice": "30 €" },
+                { "id": "xm-2", "name": "Langostinos", "halfPrice": "11 €", "fullPrice": "20 €" },
+                { "id": "xm-3", "name": "Patas Rusa", "halfPrice": "17 €", "fullPrice": "29 €" },
+                { "id": "xm-4", "name": "Mejillones", "halfPrice": "8 €", "fullPrice": "15 €" },
+                { "id": "xm-5", "name": "Media mariscada", "halfPrice": "20€", "fullPrice": "--" },
+                { "id": "xm-6", "name": "Mariscada", "halfPrice": "—", "fullPrice": "37 €" }
+            ],
+            "menuCategories": [
+                {
+                    "id": "entrantes",
+                    "title": "Entrantes",
+                    "icon": "fa-bowl-food",
+                    "subtitle": "Tapa / Ración",
+                    "items": [
+                        { "id": "e1", "name": "Ensaladilla de gambas", "desc": "", "price": "3,50€ / 7,50€" },
+                        { "id": "e2", "name": "Papas aliñás", "desc": "", "price": "3,40€ / 7€" },
+                        { "id": "e3", "name": "Salpicón de marisco", "desc": "", "price": "3,60€ / 7,50€" },
+                        { "id": "e4", "name": "Cóctel de marisco", "desc": "", "price": "3,60€ / 7,50€" },
+                        { "id": "e5", "name": "Salmorejo", "desc": "", "price": "4,90€" },
+                        { "id": "e6", "name": "Papas bravas", "desc": "", "price": "4,90€" },
+                        { "id": "e7", "name": "Aceitunas", "desc": "", "price": "1€" },
+                        { "id": "e8", "name": "Altramuces", "desc": "", "price": "0,50€" },
+                        { "id": "e9", "name": "Cacahuetes salados", "desc": "", "price": "0,50€" }
+                    ]
+                },
+                {
+                    "id": "marisco",
+                    "title": "Marisco Cocido",
+                    "icon": "fa-shrimp",
+                    "subtitle": "TAPA/PLATO",
+                    "items": [
+                        { "id": "m1", "name": "Gambas", "desc": "Cocidas al punto de sal", "price": "6€ tapa / 11.50€ plato" },
+                        { "id": "m2", "name": "Langostinos", "desc": "", "price": "7€ plato" },
+                        { "id": "m3", "name": "Patas Rusa", "desc": "", "price": "10€ plato" },
+                        { "id": "m4", "name": "Mejillones", "desc": "", "price": "5.50€ tapa / 10€ plato" },
+                        { "id": "m5", "name": "Media mariscada", "desc": "Surtido variado de marisco", "price": "18€" },
+                        { "id": "m6", "name": "Mariscada", "desc": "Bandeja completa de marisco", "price": "35€" }
+                    ]
+                },
+                {
+                    "id": "tostas",
+                    "title": "Tostas",
+                    "icon": "fa-bread-slice",
+                    "subtitle": "Pan crujiente recién horneado",
+                    "items": [
+                        { "id": "t1", "name": "Anchoas y salmorejo", "desc": "", "price": "8€" },
+                        { "id": "t2", "name": "Jamón y salmorejo", "desc": "", "price": "9€" },
+                        { "id": "t3", "name": "Bacalao, salmorejo y alioli", "desc": "", "price": "8€" },
+                        { "id": "t4", "name": "Mantecaíto", "desc": "", "price": "7€" }
+                    ]
+                },
+                {
+                    "id": "fritos",
+                    "title": "Fritos",
+                    "icon": "fa-fish-fins",
+                    "subtitle": "Tapa / Ración",
+                    "items": [
+                        { "id": "f1", "name": "Boquerones", "desc": "", "price": "3,50€ / 8€" },
+                        { "id": "f2", "name": "Chocos", "desc": "", "price": "3,50€ / 8€" },
+                        { "id": "f3", "name": "Puntillitas", "desc": "", "price": "3,50€ / 8€" },
+                        { "id": "f4", "name": "Adobo", "desc": "", "price": "3€ / 7€" },
+                        { "id": "f5", "name": "Taquitos merluza", "desc": "", "price": "3€ / 7€" },
+                        { "id": "f6", "name": "Tortillitas camarones", "desc": "", "price": "3,50€ / 8€" },
+                        { "id": "f7", "name": "Pavía merluza", "desc": "", "price": "4,50€ / unidad" },
+                        { "id": "f8", "name": "Frito pescado variado", "desc": "", "price": "16€" },
+                        { "id": "f9", "name": "Lagrimitas pollo", "desc": "", "price": "3€ / 7€" },
+                        { "id": "f10", "name": "Nuggets pollo", "desc": "", "price": "3€ / 7€" },
+                        { "id": "f11", "name": "Croquetas caseras", "desc": "Pringá, jamón, carrillá, serranito, gambas al ajillo", "price": "4€ / 8€" },
+                        { "id": "f12", "name": "Surtido croquetas", "desc": "10 unidades variadas", "price": "10€" }
+                    ]
+                },
+                {
+                    "id": "principales",
+                    "title": "Principales y Montaditos",
+                    "icon": "fa-fire-burner",
+                    "subtitle": "Tapa / Plato",
+                    "items": [
+                        { "id": "p1", "name": "Solomillo whisky / mojo / brava", "desc": "", "price": "4€ / 9€" },
+                        { "id": "p2", "name": "Carrillá en salsa", "desc": "", "price": "4,50€ / 10€" },
+                        { "id": "p3", "name": "Lagartito ibérico", "desc": "", "price": "4,90€ / 11€" },
+                        { "id": "p4", "name": "Flamenquín XXL", "desc": "", "price": "9€" },
+                        { "id": "p5", "name": "Pollo frito", "desc": "", "price": "4,50€ / 10€" },
+                        { "id": "p6", "name": "Chipirón plancha", "desc": "", "price": "4,50€ / 10€" },
+                        { "id": "p7", "name": "Gambas al ajillo", "desc": "", "price": "4,50€ / 10€" },
+                        { "id": "p8", "name": "Revuelto Campero", "desc": "", "price": "7,90€" },
+                        { "id": "item-1796510049758", "name": "Montadito Gambas con alioli", "desc": "", "price": "3,50€" },
+                        { "id": "item-1796510081565", "name": "Montadito melva con morron", "desc": "", "price": "3,50€" },
+                        { "id": "item-1796510103573", "name": "Montadito Palometa y queso", "desc": "", "price": "3,50€" },
+                        { "id": "item-1796510133214", "name": "Bocatita calamares", "desc": "", "price": "3,90€" },
+                        { "id": "item-1796510164191", "name": "Montadito Santa Lucia", "desc": "", "price": "3.90€" },
+                        { "id": "item-1796510190512", "name": "Montadito Mantecaito", "desc": "", "price": "3,90€" },
+                        { "id": "item-1796510213878", "name": "Montadito serranito", "desc": "", "price": "4,50€" },
+                        { "id": "item-1796510232382", "name": "Montadito carrilla y queso", "desc": "", "price": "4,50€" },
+                        { "id": "item-1796510246382", "name": "Montadito pollo/lomo", "desc": "", "price": "3,90€" },
+                        { "id": "item-1796510267318", "name": "Burguer iberica", "desc": "", "price": "7€" }
+                    ]
+                },
+                {
+                    "id": "bebidas",
+                    "title": "Bebidas y Vinos",
+                    "icon": "fa-wine-glass",
+                    "subtitle": "Cervezas frías, refrescos y bodega",
+                    "items": [
+                        { "id": "b1", "name": "Cerveza cortita", "desc": "", "price": "1,70€" },
+                        { "id": "b2", "name": "Radler", "desc": "", "price": "1,80€" },
+                        { "id": "b3", "name": "Cervezón", "desc": "", "price": "2,80€" },
+                        { "id": "b4", "name": "Cerveza sin", "desc": "", "price": "1,70€" },
+                        { "id": "b5", "name": "Cerveza sin gluten", "desc": "", "price": "2,50€" },
+                        { "id": "b6", "name": "Cerveza tostada", "desc": "", "price": "2,50€" },
+                        { "id": "b7", "name": "Heineken 0.0", "desc": "", "price": "2,50€" },
+                        { "id": "b8", "name": "Tinto de verano", "desc": "", "price": "1,60€" },
+                        { "id": "b9", "name": "Refrescos", "desc": "", "price": "1,80€" },
+                        { "id": "b10", "name": "Nestea / Aquarius", "desc": "", "price": "1,90€" },
+                        { "id": "b11", "name": "Agua", "desc": "", "price": "1,20€" },
+                        { "id": "b12", "name": "Alcorta (Vino)", "desc": "", "price": "2,90€" },
+                        { "id": "b13", "name": "Enalia (Vino)", "desc": "", "price": "2,90€" },
+                        { "id": "b14", "name": "Verdejo (Vino)", "desc": "", "price": "1,90€" },
+                        { "id": "b15", "name": "Frizzante (Vino)", "desc": "", "price": "2,20€" },
+                        { "id": "b16", "name": "Tierra blanca (Vino)", "desc": "", "price": "2,90€" },
+                        { "id": "item-1796509900582", "name": "Manzanilla", "desc": "", "price": "1.70€" },
+                        { "id": "item-1796509919845", "name": "Solera", "desc": "", "price": "2.00€" },
+                        { "id": "item-1796510288310", "name": "Cubatas", "desc": "", "price": "6€" }
+                    ]
+                }
+            ],
+            "editableTexts": {
+                "brand-name": "Santa Lucía",
+                "brand-sub": "Cervecería · Marisquería",
+                "hero-badge": "Tradición en Alcalá de Guadaíra",
+                "hero-title": "Cervecería Marisquería <span class=\"text-navy\">Santa Lucía</span>",
+                "hero-subtitle": "Marisco cocido, pescaíto frito crujiente, guisos caseros y cerveza bien fría. Tu punto de encuentro en la Avenida Santa Lucía para tapear o encargar para llevar.",
+                "quick-address": "Avenida Santa Lucía 58, 41500 Alcalá de Guadaíra, Sevilla",
+                "quick-hours-1": "Martes a Domingo: 12:00 – 16:00 y 20:00 – 00:00",
+                "quick-hours-2": "Lunes cerrado por descanso",
+                "quick-xmas-title": "Encargos de Marisco para Navidad",
+                "quick-xmas-sub": "Consulta precios por kg, mariscadas y fechas límite →",
+                "sug-section-title": "Sugerencias de la Casa",
+                "chalk-header": "¡Sugerencias del Día!",
+                "chalk-subheader": "Elaboración casera diaria · Consulta disponibilidad en barra",
+                "xmas-title": "Encargos de Mariscos para Navidad",
+                "xmas-subtitle": "Recién cocido en su punto y listo para llevar a tu mesa. ¡Reserva con antelación y asegura tu bandeja!",
+                "xmas-deadline-1": "Para <strong>Nochebuena</strong>: Hasta el <strong>22 de diciembre</strong>",
+                "xmas-deadline-2": "Para <strong>Nochevieja</strong>: Hasta el <strong>29 de diciembre</strong>",
+                "xmas-pickup-days": "Días 24 y 31 de diciembre",
+                "xmas-pickup-hours": "De 12:00 h a 14:30 h",
+                "xmas-pickup-note": "En Avenida Santa Lucía 58, Alcalá de Guadaíra.",
+                "xmas-cta-title": "¿Reservamos tu mariscada?",
+                "xmas-cta-desc": "Escríbenos por WhatsApp o llámanos directamente indicando lo que deseas.",
+                "menu-title": "Nuestra Carta",
+                "menu-subtitle": "Consulta todas nuestras tapas, raciones, marisco cocido, fritos y bebidas. Filtra por categoría o busca tu plato favorito.",
+                "contact-title": "Ubicación y Contacto",
+                "footer-address": "Avenida Santa Lucía 58, 41500 Alcalá de Guadaíra, Sevilla",
+                "footer-hours-open": "Martes a Domingo: 12:00 a 16:00 y 20:00 a 00:00",
+                "footer-hours-closed": "Lunes: Cerrado",
+                "footer-copy": "Avenida Santa Lucía 58, Alcalá de Guadaíra (Sevilla) · Tel. 649 21 20 74"
+            }
+        };
+
+        let appState = loadState();
+        let isEditMode = false;
+        let activeCategory = 'all';
+        let searchQuery = '';
+
+        // Cargar estado desde localStorage o usar por defecto
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    return {
+                        ...JSON.parse(JSON.stringify(DEFAULT_DATA)),
+                        ...parsed
+                    };
+                }
+            } catch (e) {
+                console.warn('No se pudo leer localStorage:', e);
+            }
+            return JSON.parse(JSON.stringify(DEFAULT_DATA));
+        }
+
+        // Guardar estado en localStorage
+        function saveAllChanges(showNotification = false) {
+            try {
+                document.querySelectorAll('[data-editable]').forEach(el => {
+                    const key = el.getAttribute('data-editable');
+                    if (key) {
+                        appState.editableTexts[key] = el.innerHTML;
+                    }
+                });
+
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+                if (showNotification) {
+                    showToast('Cambios guardados correctamente en tu navegador', 'success');
+                }
+            } catch (e) {
+                showToast('Error al guardar los cambios', 'error');
+            }
+        }
+
+        // Aplicar textos guardados al DOM
+        function applySavedTexts() {
+            if (!appState.editableTexts) return;
+            Object.entries(appState.editableTexts).forEach(([key, html]) => {
+                const el = document.querySelector(`[data-editable="${key}"]`);
+                if (el) el.innerHTML = html;
+            });
+        }
+
+        // Aplicar enlaces y teléfono en toda la página
+        function applySettings() {
+            const cleanPhone = (appState.settings.phone || '649 21 20 74').trim();
+            const waDigits = '34' + cleanPhone.replace(/\D/g, '');
+
+            document.querySelectorAll('[data-phone-display]').forEach(el => {
+                el.textContent = cleanPhone;
+            });
+
+            const navWa = document.getElementById('nav-whatsapp-btn');
+            if (navWa) navWa.href = `https://wa.me/${waDigits}?text=${encodeURIComponent('Hola Cervecería Santa Lucía, me gustaría hacer una consulta o reserva.')}`;
+
+            const heroWa = document.getElementById('hero-whatsapp-btn');
+            if (heroWa) heroWa.href = `https://wa.me/${waDigits}?text=${encodeURIComponent('Hola Cervecería Santa Lucía, quiero reservar mesa o hacer un pedido.')}`;
+
+            const chalkWa = document.getElementById('chalk-whatsapp-btn');
+            if (chalkWa) chalkWa.href = `https://wa.me/${waDigits}?text=${encodeURIComponent('Hola Santa Lucía, me gustaría reservar para probar las sugerencias.')}`;
+
+            const xmasWa = document.getElementById('xmas-whatsapp-btn');
+            if (xmasWa) xmasWa.href = `https://wa.me/${waDigits}?text=${encodeURIComponent('Hola Cervecería Santa Lucía, quiero hacer un encargo de marisco para Navidad:\n- Producto: \n- Cantidad: \n- Día de recogida (24 o 31 dic): ')}`;
+
+            const phoneLink = document.getElementById('contact-phone-link');
+            if (phoneLink) phoneLink.href = `tel:+${waDigits}`;
+
+            const socialWa = document.getElementById('social-whatsapp');
+            if (socialWa) socialWa.href = `https://wa.me/${waDigits}`;
+
+            const socialIg = document.getElementById('social-instagram');
+            if (socialIg) socialIg.href = appState.settings.instagram || 'https://www.instagram.com/';
+
+            const socialFb = document.getElementById('social-facebook');
+            if (socialFb) socialFb.href = appState.settings.facebook || 'https://www.facebook.com/';
+
+            const socialMaps = document.getElementById('social-maps');
+            const quickMaps = document.getElementById('quick-maps-link');
+            const mapUrl = appState.settings.maps || 'https://www.google.com/maps/search/?api=1&query=Avenida+Santa+Lucia+58+Alcala+de+Guadaira+Sevilla';
+            if (socialMaps) socialMaps.href = mapUrl;
+            if (quickMaps) quickMaps.href = mapUrl;
+        }
+
+        // =========================================================================
+        // RENDERIZADO DE SUGERENCIAS (PIZARRA)
+        // =========================================================================
+        function renderSugerencias() {
+            const list = document.getElementById('sugerencias-list');
+            if (!list) return;
+
+            list.innerHTML = appState.sugerencias.map((item, idx) => `
+                <li class="flex items-center justify-between gap-3 bg-white/5 hover:bg-white/10 px-4 py-3 rounded-xl border border-white/10 transition">
+                    <div class="flex items-center gap-3 flex-1">
+                        <span class="text-gold-light text-lg">•</span>
+                        <span 
+                            ${isEditMode ? 'contenteditable="true"' : ''} 
+                            data-editable="sug-item-${item.id}"
+                            onblur="updateSugerencia(${idx}, this.innerText)"
+                            class="font-chalk text-2xl sm:text-3xl text-kraft tracking-wide flex-1"
+                        >${escapeHtml(item.text)}</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span 
+                            ${isEditMode ? 'contenteditable="true"' : ''}
+                            onblur="updateSugerenciaTag(${idx}, this.innerText)"
+                            class="text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-gold/20 text-gold-light border border-gold/40"
+                        >${escapeHtml(item.tag || 'Casa')}</span>
+                        <button onclick="deleteSugerencia(${idx})" title="Eliminar sugerencia" class="edit-only p-1.5 rounded-lg bg-navy text-white hover:bg-navy-light text-xs">
+                            <i class="fa-solid fa-trash"></i>
+                        </button>
+                    </div>
+                </li>
+            `).join('');
+        }
+
+        function updateSugerencia(index, value) {
+            if (appState.sugerencias[index]) {
+                appState.sugerencias[index].text = value.trim();
+                saveAllChanges(false);
+            }
+        }
+
+        function updateSugerenciaTag(index, value) {
+            if (appState.sugerencias[index]) {
+                appState.sugerencias[index].tag = value.trim();
+                saveAllChanges(false);
+            }
+        }
+
+        function addSugerencia() {
+            appState.sugerencias.push({
+                id: 'sug-' + Date.now(),
+                text: 'Nueva sugerencia del día',
+                tag: 'Nuevo'
+            });
+            renderSugerencias();
+            saveAllChanges(true);
+        }
+
+        function deleteSugerencia(index) {
+            appState.sugerencias.splice(index, 1);
+            renderSugerencias();
+            saveAllChanges(true);
+        }
+
+        // =========================================================================
+        // RENDERIZADO DE TABLA DE NAVIDAD
+        // =========================================================================
+        function renderXmasTable() {
+            const tbody = document.getElementById('xmas-table-body');
+            if (!tbody) return;
+
+            tbody.innerHTML = appState.xmasItems.map((item, idx) => `
+                <tr class="hover:bg-kraft-dark/40 transition">
+                    <td class="py-3.5 px-4 sm:px-6 font-bold text-espresso">
+                        <span ${isEditMode ? 'contenteditable="true"' : ''} onblur="updateXmasField(${idx}, 'name', this.innerText)">${escapeHtml(item.name)}</span>
+                    </td>
+                    <td class="py-3.5 px-4 sm:px-6 text-center font-semibold text-espresso-muted">
+                        <span ${isEditMode ? 'contenteditable="true"' : ''} onblur="updateXmasField(${idx}, 'halfPrice', this.innerText)">${escapeHtml(item.halfPrice)}</span>
+                    </td>
+                    <td class="py-3.5 px-4 sm:px-6 text-center font-extrabold text-navy">
+                        <span ${isEditMode ? 'contenteditable="true"' : ''} onblur="updateXmasField(${idx}, 'fullPrice', this.innerText)">${escapeHtml(item.fullPrice)}</span>
+                    </td>
+                    <td class="edit-only py-3.5 px-3 text-center justify-center">
+                        <button onclick="deleteXmasItem(${idx})" title="Eliminar fila" class="p-1.5 rounded-lg bg-navy/15 text-navy hover:bg-navy hover:text-white text-xs transition">
+                            <i class="fa-solid fa-trash"></i>
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function updateXmasField(idx, field, value) {
+            if (appState.xmasItems[idx]) {
+                appState.xmasItems[idx][field] = value.trim();
+                saveAllChanges(false);
+            }
+        }
+
+        function addXmasItem() {
+            appState.xmasItems.push({
+                id: 'xm-' + Date.now(),
+                name: 'Nuevo marisco / bandeja',
+                halfPrice: '—',
+                fullPrice: '25 €'
+            });
+            renderXmasTable();
+            saveAllChanges(true);
+        }
+
+        function deleteXmasItem(idx) {
+            appState.xmasItems.splice(idx, 1);
+            renderXmasTable();
+            saveAllChanges(true);
+        }
+
+        // =========================================================================
+        // RENDERIZADO DE LA CARTA COMPLETA CON FILTROS Y BÚSQUEDA
+        // =========================================================================
+        function renderCategoryTabs() {
+            const container = document.getElementById('category-tabs');
+            if (!container) return;
+
+            const tabs = [
+                { id: 'all', title: 'Todas', icon: 'fa-border-all' },
+                ...appState.menuCategories.map(c => ({ id: c.id, title: c.title, icon: c.icon }))
+            ];
+
+            container.innerHTML = tabs.map(tab => {
+                const isActive = activeCategory === tab.id;
+                return `
+                    <button 
+                        onclick="setCategoryFilter('${tab.id}')"
+                        class="shrink-0 inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition ${
+                            isActive 
+                            ? 'bg-navy text-white shadow-sm' 
+                            : 'bg-kraft hover:bg-kraft-dark text-espresso border border-kraft-border'
+                        }"
+                    >
+                        <i class="fa-solid ${tab.icon} ${isActive ? 'text-gold-light' : 'text-navy'}"></i>
+                        <span>${escapeHtml(tab.title)}</span>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function setCategoryFilter(catId) {
+            activeCategory = catId;
+            renderCategoryTabs();
+            renderMenu();
+        }
+
+        function renderMenu() {
+            const grid = document.getElementById('menu-grid');
+            const emptyState = document.getElementById('menu-empty-state');
+            if (!grid) return;
+
+            const q = searchQuery.toLowerCase().trim();
+            let totalVisibleItems = 0;
+
+            const html = appState.menuCategories
+                .filter(cat => activeCategory === 'all' || cat.id === activeCategory)
+                .map((cat) => {
+                    const realCatIdx = appState.menuCategories.findIndex(c => c.id === cat.id);
+                    const filteredItems = cat.items
+                        .map((item, itemIdx) => ({ ...item, itemIdx }))
+                        .filter(item => {
+                            if (!q) return true;
+                            return item.name.toLowerCase().includes(q) || (item.desc && item.desc.toLowerCase().includes(q));
+                        });
+
+                    if (filteredItems.length === 0 && !isEditMode) return '';
+                    totalVisibleItems += filteredItems.length;
+
+                    return `
+                        <article class="bg-kraft-light rounded-3xl p-6 sm:p-7 border border-kraft-border shadow-sm flex flex-col justify-between">
+                            <div>
+                                <!-- Cabecera Categoría -->
+                                <div class="flex items-center justify-between border-b-2 border-navy/20 pb-3 mb-5">
+                                    <div class="flex items-center gap-3">
+                                        <div class="w-10 h-10 rounded-xl bg-navy/10 text-navy flex items-center justify-center text-lg">
+                                            <i class="fa-solid ${cat.icon}"></i>
+                                        </div>
+                                        <div>
+                                            <h3 ${isEditMode ? 'contenteditable="true"' : ''} onblur="updateCategoryTitle(${realCatIdx}, this.innerText)" class="font-serif text-xl sm:text-2xl font-extrabold text-navy">
+                                                ${escapeHtml(cat.title)}
+                                            </h3>
+                                            <p ${isEditMode ? 'contenteditable="true"' : ''} onblur="updateCategorySub(${realCatIdx}, this.innerText)" class="text-xs font-semibold uppercase tracking-wider text-espresso-muted">
+                                                ${escapeHtml(cat.subtitle)}
+                                            </p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Lista de Platos -->
+                                <ul class="divide-y divide-kraft-border/70">
+                                    ${filteredItems.map(item => `
+                                        <li class="py-3 flex items-start justify-between gap-3 group">
+                                            <div class="flex-1 pr-2">
+                                                <div class="flex items-baseline gap-2">
+                                                    <span ${isEditMode ? 'contenteditable="true"' : ''} onblur="updateMenuItem(${realCatIdx}, ${item.itemIdx}, 'name', this.innerText)" class="font-bold text-sm sm:text-base text-espresso">
+                                                        ${escapeHtml(item.name)}
+                                                    </span>
+                                                </div>
+                                                ${(item.desc || isEditMode) ? `
+                                                    <p ${isEditMode ? 'contenteditable="true"' : ''} onblur="updateMenuItem(${realCatIdx}, ${item.itemIdx}, 'desc', this.innerText)" class="text-xs text-espresso-muted mt-0.5 ${!item.desc ? 'italic opacity-60' : ''}">
+                                                        ${escapeHtml(item.desc || (isEditMode ? 'Añadir descripción opcional...' : ''))}
+                                                    </p>
+                                                ` : ''}
+                                            </div>
+                                            <div class="flex items-center gap-2 shrink-0">
+                                                <span ${isEditMode ? 'contenteditable="true"' : ''} onblur="updateMenuItem(${realCatIdx}, ${item.itemIdx}, 'price', this.innerText)" class="font-extrabold text-sm sm:text-base text-navy bg-navy/5 px-2.5 py-1 rounded-lg border border-navy/15">
+                                                    ${escapeHtml(item.price)}
+                                                </span>
+                                                <button onclick="deleteMenuItem(${realCatIdx}, ${item.itemIdx})" title="Eliminar plato" class="edit-only p-1.5 rounded-lg bg-navy text-white hover:bg-navy-dark text-xs">
+                                                    <i class="fa-solid fa-trash"></i>
+                                                </button>
+                                            </div>
+                                        </li>
+                                    `).join('')}
+                                </ul>
+                            </div>
+
+                            <!-- Botón Añadir Plato (Solo Modo Edición) -->
+                            <div class="mt-4 pt-3 border-t border-kraft-border/60">
+                                <button onclick="addMenuItem(${realCatIdx})" class="edit-only w-full justify-center items-center gap-2 py-2 px-3 rounded-xl bg-gold/20 hover:bg-gold/30 text-espresso font-bold text-xs border border-gold/50 transition">
+                                    <i class="fa-solid fa-plus"></i> Añadir plato en ${escapeHtml(cat.title)}
+                                </button>
+                            </div>
+                        </article>
+                    `;
+                }).join('');
+
+            grid.innerHTML = html;
+
+            if (totalVisibleItems === 0 && !isEditMode) {
+                emptyState.classList.remove('hidden');
+            } else {
+                emptyState.classList.add('hidden');
+            }
+        }
+
+        function updateCategoryTitle(catIdx, val) {
+            appState.menuCategories[catIdx].title = val.trim();
+            renderCategoryTabs();
+            saveAllChanges(false);
+        }
+
+        function updateCategorySub(catIdx, val) {
+            appState.menuCategories[catIdx].subtitle = val.trim();
+            saveAllChanges(false);
+        }
+
+        function updateMenuItem(catIdx, itemIdx, field, val) {
+            const clean = val.trim();
+            appState.menuCategories[catIdx].items[itemIdx][field] = clean === 'Añadir descripción opcional...' ? '' : clean;
+            saveAllChanges(false);
+        }
+
+        function addMenuItem(catIdx) {
+            appState.menuCategories[catIdx].items.push({
+                id: 'item-' + Date.now(),
+                name: 'Nuevo plato o tapa',
+                desc: '',
+                price: '4,50€'
+            });
+            renderMenu();
+            saveAllChanges(true);
+        }
+
+        function deleteMenuItem(catIdx, itemIdx) {
+            appState.menuCategories[catIdx].items.splice(itemIdx, 1);
+            renderMenu();
+            saveAllChanges(true);
+        }
+
+        // =========================================================================
+        // CONTROL DEL MODO EDICIÓN Y EXPORTACIÓN HTML
+        // =========================================================================
+        function toggleEditMode(enable) {
+            isEditMode = enable;
+            const toolbar = document.getElementById('edit-toolbar');
+            const floatingBtn = document.getElementById('floating-edit-btn');
+            const navbar = document.getElementById('main-navbar');
+
+            if (isEditMode) {
+                document.body.classList.add('edit-mode-active');
+                toolbar.classList.remove('hidden');
+                floatingBtn.classList.add('hidden');
+                navbar.classList.remove('sticky', 'top-0');
+                document.querySelectorAll('[data-editable]').forEach(el => {
+                    el.setAttribute('contenteditable', 'true');
+                });
+                showToast('Modo Edición activado. Haz clic sobre cualquier texto o precio para cambiarlo.', 'info');
+            } else {
+                saveAllChanges(false);
+                document.body.classList.remove('edit-mode-active');
+                toolbar.classList.add('hidden');
+                floatingBtn.classList.remove('hidden');
+                navbar.classList.add('sticky', 'top-0');
+                document.querySelectorAll('[data-editable]').forEach(el => {
+                    el.removeAttribute('contenteditable');
+                });
+                showToast('Modo Edición cerrado. Tus cambios están guardados.', 'success');
+            }
+
+            renderSugerencias();
+            renderXmasTable();
+            renderMenu();
+        }
+
+        // Exportar archivo HTML completo con el estado actual incrustado
+        function exportUpdatedHTML() {
+            saveAllChanges(false);
+            const wasEditing = isEditMode;
+            if (wasEditing) {
+                document.body.classList.remove('edit-mode-active');
+                document.getElementById('edit-toolbar').classList.add('hidden');
+                document.getElementById('floating-edit-btn').classList.remove('hidden');
+                document.querySelectorAll('[contenteditable]').forEach(el => el.removeAttribute('contenteditable'));
+            }
+
+            let fullHtml = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+            const serializedState = JSON.stringify(appState);
+            fullHtml = fullHtml.replace(
+                /const DEFAULT_DATA = \{[\s\S]*?\n        \};/,
+                `const DEFAULT_DATA = ${serializedState};`
+            );
+
+            const blob = new Blob([fullHtml], { type: 'text/html;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'cerveceria-santa-lucia-actualizada.html';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+
+            if (wasEditing) {
+                toggleEditMode(true);
+            }
+            showToast('Archivo HTML descargado con todos tus cambios.', 'success');
+        }
+
+        // Modal Enlaces y Teléfono
+        function openLinksModal() {
+            document.getElementById('input-phone').value = appState.settings.phone || '';
+            document.getElementById('input-instagram').value = appState.settings.instagram || '';
+            document.getElementById('input-facebook').value = appState.settings.facebook || '';
+            document.getElementById('input-maps').value = appState.settings.maps || '';
+            document.getElementById('links-modal').classList.remove('hidden');
+        }
+
+        function closeLinksModal() {
+            document.getElementById('links-modal').classList.add('hidden');
+        }
+
+        function saveLinksSettings() {
+            appState.settings.phone = document.getElementById('input-phone').value.trim() || '649 21 20 74';
+            appState.settings.instagram = document.getElementById('input-instagram').value.trim() || 'https://www.instagram.com/';
+            appState.settings.facebook = document.getElementById('input-facebook').value.trim() || 'https://www.facebook.com/';
+            appState.settings.maps = document.getElementById('input-maps').value.trim() || 'https://www.google.com/maps/search/?api=1&query=Avenida+Santa+Lucia+58+Alcala+de+Guadaira+Sevilla';
+            applySettings();
+            saveAllChanges(true);
+            closeLinksModal();
+        }
+
+        // Modal Restaurar
+        function confirmReset() {
+            document.getElementById('reset-modal').classList.remove('hidden');
+        }
+
+        function closeResetModal() {
+            document.getElementById('reset-modal').classList.add('hidden');
+        }
+
+        function executeReset() {
+            localStorage.removeItem(STORAGE_KEY);
+            appState = JSON.parse(JSON.stringify(DEFAULT_DATA));
+            closeResetModal();
+            location.reload();
+        }
+
+        // Notificación Toast
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = {
+                success: 'bg-emerald-800 text-white border-emerald-500',
+                error: 'bg-red-800 text-white border-red-400',
+                info: 'bg-navy-dark text-kraft-light border-gold'
+            };
+            toast.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-xl text-xs sm:text-sm font-semibold flex items-center gap-2.5 transition-all duration-300 ${colors[type] || colors.info}`;
+            toast.innerHTML = `<i class="fa-solid fa-circle-info text-gold-light"></i><span>${escapeHtml(message)}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+
+        function escapeHtml(str) {
+            if (typeof str !== 'string') return '';
+            return str
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        // =========================================================================
+        // EVENTOS INICIALES
+        // =========================================================================
+        document.addEventListener('DOMContentLoaded', () => {
+            applySavedTexts();
+            applySettings();
+            renderSugerencias();
+            renderXmasTable();
+            renderCategoryTabs();
+            renderMenu();
+
+            document.body.addEventListener('focusout', (e) => {
+                if (isEditMode && e.target && e.target.hasAttribute('data-editable')) {
+                    saveAllChanges(false);
+                }
+            });
+
+            const mobileBtn = document.getElementById('mobile-menu-btn');
+            const mobileMenu = document.getElementById('mobile-menu');
+            mobileBtn.addEventListener('click', () => {
+                mobileMenu.classList.toggle('hidden');
+            });
+            document.querySelectorAll('.mobile-nav-link').forEach(link => {
+                link.addEventListener('click', () => mobileMenu.classList.add('hidden'));
+            });
+
+            const searchInput = document.getElementById('menu-search');
+            const clearBtn = document.getElementById('clear-search-btn');
+            searchInput.addEventListener('input', (e) => {
+                searchQuery = e.target.value;
+                clearBtn.classList.toggle('hidden', !searchQuery);
+                renderMenu();
+            });
+            clearBtn.addEventListener('click', () => {
+                searchQuery = '';
+                searchInput.value = '';
+                clearBtn.classList.add('hidden');
+                renderMenu();
+            });
+        });
+    </script>
+</body>
+</html>
